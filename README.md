@@ -6,11 +6,16 @@
 > delivers before you pay for it. The shop, the people and the orders are invented. It is
 > an example to read, not a finished product.
 >
-> - The `main` branch is the app as a buyer would bring it, before we touch it.
+> - The `main` branch is the app as a buyer would bring it, before we touch it. Only the
+>   check in `.github/` is there for this example.
 > - [Pull request 1](../../pull/1) is our Starter delivery for it: an agent team, a
 >   `CLAUDE.md` written for this code, and safety hooks.
 > - [Pull request 2](../../pull/2) is that team doing one real job, "Add a refund button
 >   to the orders page", with what its review and security gates said.
+> - [Pull request 3](../../pull/3) is a second job for the team, "Let customers look up
+>   their order without signing in". It opens the app to strangers, so the security check
+>   has something to do. It showed us a fault in our own kit.
+> - [Pull request 4](../../pull/4) is the same job again, after we fixed that fault.
 
 A small back office for a pottery that sells online. The website, a separate app, writes
 new orders into a SQLite file. The desk is where people pack them, send them and note who
@@ -52,6 +57,10 @@ npm run typecheck
 npm run build
 ```
 
+GitHub runs the same on every pull request, on Linux with Node 24. If the branch has safety
+hooks for Claude Code in `.claude/hooks/`, a second job sends them 16 calls an agent might
+make and prints what they answer. To run that part yourself: `node .github/hook-check.mjs`.
+
 ## Where things are
 
 | Folder | What is in it |
@@ -61,6 +70,7 @@ npm run build
 | `lib/` | The rules and the database: `orders.ts`, `auth.ts`, `db.ts` |
 | `scripts/seed.ts` | The made-up orders |
 | `tests/` | Tests. They use a database in memory, never your file |
+| `.github/` | The check that runs on every pull request |
 | `AGENTS.md` | Notes for coding agents. Next.js writes its own part when the dev server starts |
 
 To change a table, add an entry to `MIGRATIONS` in `lib/db.ts` and restart the server.
