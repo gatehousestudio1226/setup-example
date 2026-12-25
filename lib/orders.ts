@@ -20,7 +20,7 @@ export type OrderLine = { id: number; product: string; quantity: number; unitPri
 export type OrderEvent = { id: number; userName: string; what: string; happenedAt: string }
 export type Order = OrderSummary & { lines: OrderLine[]; events: OrderEvent[] }
 
-export type OrderErrorCode = 'BAD_REQUEST' | 'NOT_ALLOWED' | 'NOT_FOUND' | 'WRONG_STATE'
+export type OrderErrorCode = 'BAD_REQUEST' | 'NOT_ALLOWED' | 'NOT_FOUND' | 'WRONG_STATE' | 'TOO_MANY'
 
 /** A rule of the desk said no. The message is written for the person at the screen. */
 export class OrderError extends Error {
@@ -121,7 +121,8 @@ export function recordRefund(db: DatabaseSync, id: number, user: User): Order {
   })
 }
 
-function addEvent(db: DatabaseSync, orderId: number, user: User, what: string) {
+/** Adds a line to an order's history. Call it inside the transaction that makes the change. */
+export function addEvent(db: DatabaseSync, orderId: number, user: User, what: string) {
   db.prepare('INSERT INTO order_events (order_id, user_name, what, happened_at) VALUES (?, ?, ?, ?)')
     .run(orderId, user.name, what, new Date().toISOString())
 }

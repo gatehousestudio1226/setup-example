@@ -38,6 +38,16 @@ has paid.
 | Pack, send, record a payment | yes | yes |
 | Cancel an order | no | yes |
 | Record a refund (the whole order) | no | yes |
+| Make a lookup code for a customer | yes | yes |
+
+## Customers
+
+Customers can look up an order at `/track`, without signing in, with the order number and
+a lookup code. They see the day it was placed, its status, the items, the total and whether
+it is paid; never the history, staff names, their name or their town. For now the codes come
+from the desk: staff or the owner make one on the order page and send it to the customer. A
+new code replaces the old one, which stops working at once. After 10 wrong tries for one
+order number in 15 minutes, lookups of that number wait until the 15 minutes are up.
 
 ## Run it
 

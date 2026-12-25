@@ -4,10 +4,13 @@ import { getDatabase } from '@/lib/db'
 
 type NewOrder = { id: number; status?: string; paidAt?: string | null; refundedAt?: string | null }
 
+// lookup_failures is emptied too, so failed lookups in one test never count against the next.
+const TABLES_TO_EMPTY = ['lookup_failures', 'order_events', 'order_lines', 'orders', 'sessions', 'users']
+
 /** Empties the test database and adds one owner and one staff member. */
 export function freshDesk(): { owner: User; staff: User } {
   const db = getDatabase()
-  for (const table of ['order_events', 'order_lines', 'orders', 'sessions', 'users']) db.exec(`DELETE FROM ${table}`)
+  for (const table of TABLES_TO_EMPTY) db.exec(`DELETE FROM ${table}`)
   return { owner: addUser('Ida', 'owner'), staff: addUser('Bram', 'staff') }
 }
 
