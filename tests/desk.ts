@@ -38,3 +38,11 @@ export function requestAs(user: User | null, method: string, path: string, body?
 export function orderParams(id: number) {
   return { params: Promise.resolve({ id: String(id) }) }
 }
+
+/** The lookup code the database gave an order, read straight from its row. */
+export function lookupCodeOf(id: number): string {
+  const row = getDatabase().prepare('SELECT lookup_code AS lookupCode FROM orders WHERE id = ?').get(id) as
+    { lookupCode: string | null } | undefined
+  if (!row?.lookupCode) throw new Error(`Order ${id} has no lookup code`)
+  return row.lookupCode
+}

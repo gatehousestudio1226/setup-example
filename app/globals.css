@@ -59,3 +59,14 @@ td .actions { flex-wrap: nowrap; }
 .sign-in form { display: grid; gap: 8px; }
 .sign-in input { padding: 10px 12px; border: 1px solid #aab5b0; border-radius: 6px; font: inherit; }
 .sign-in button { margin-top: 8px; padding: 10px; background: var(--green); color: var(--card); }
+
+.customer-link { overflow-wrap: anywhere; }
+
+.track { max-width: 640px; }
+.track-status { padding: 4px 14px; font-size: 16px; }
+.track-facts { display: grid; gap: 4px; margin: 0; }
+.track-facts div { display: flex; gap: 8px; }
+.track-facts dt { min-width: 80px; color: var(--quiet); }
+.track-facts dd { margin: 0; }
+.track-items td:first-child { white-space: normal; }
+.track-each { display: block; font-size: 14px; }

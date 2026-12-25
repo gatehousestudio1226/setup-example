@@ -1,12 +1,13 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
+import { headers } from 'next/headers'
 import { notFound } from 'next/navigation'
 import { Desk } from '@/components/Desk'
 import { OrderActions } from '@/components/OrderActions'
 import { StatusBadge } from '@/components/StatusBadge'
 import { getDatabase } from '@/lib/db'
 import { formatCents, formatDay, formatDayAndTime } from '@/lib/format'
-import { getOrder, OrderError, type Order } from '@/lib/orders'
+import { getLookupCode, getOrder, OrderError, type Order } from '@/lib/orders'
 import { requireUser } from '@/lib/session'
 
 export async function generateMetadata({ params }: PageProps<'/orders/[id]'>): Promise<Metadata> {
@@ -17,6 +18,27 @@ function paymentSentence({ paidAt, refundedAt }: Order): string {
   if (!paidAt) return 'Not paid yet.'
   if (refundedAt) return `Paid ${formatDay(paidAt)}, refunded ${formatDay(refundedAt)}.`
   return `Paid ${formatDay(paidAt)}.`
+}
+
+const LOCAL_HOSTNAMES = ['localhost', '127.0.0.1', '[::1]']
+const LOCAL_PROTOCOL = 'http'
+const PUBLIC_PROTOCOL = 'https'
+const KNOWN_PROTOCOLS = [LOCAL_PROTOCOL, PUBLIC_PROTOCOL]
+const DEFAULT_HOST = 'localhost'
+const PORT_SUFFIX = /:\d+$/
+
+/** Builds an absolute URL for a path on the host the request came in on. */
+async function absoluteUrl(path: string): Promise<string> {
+  // Staff paste the link into an email, where a bare path opens nothing
+  const requestHeaders = await headers()
+  const host = requestHeaders.get('host') ?? DEFAULT_HOST
+  const isLocal = LOCAL_HOSTNAMES.includes(host.replace(PORT_SUFFIX, ''))
+  // A proxy may list several protocols; only the first, and only http or https, is trusted
+  const forwarded = requestHeaders.get('x-forwarded-proto')?.split(',')[0].trim().toLowerCase()
+  const protocol = forwarded && KNOWN_PROTOCOLS.includes(forwarded)
+    ? forwarded
+    : isLocal ? LOCAL_PROTOCOL : PUBLIC_PROTOCOL
+  return `${protocol}://${host}${path}`
 }
 
 function findOrder(id: string): Order {
@@ -31,6 +53,7 @@ function findOrder(id: string): Order {
 export default async function OrderPage({ params }: PageProps<'/orders/[id]'>) {
   const user = await requireUser()
   const order = findOrder((await params).id)
+  const customerLink = await absoluteUrl(`/track/${order.id}/${getLookupCode(getDatabase(), order.id)}`)
 
   return (
     <Desk user={user}>
@@ -39,6 +62,10 @@ export default async function OrderPage({ params }: PageProps<'/orders/[id]'>) {
       <p>
         {order.customer}, {order.town}. Placed {formatDay(order.placedAt)}.{' '}
         {paymentSentence(order)}
+      </p>
+      <p className="customer-link">
+        Customer link: <a href={customerLink}>{customerLink}</a>{' '}
+        <span className="quiet">Send it to the customer so they can see how their order is doing.</span>
       </p>
       <OrderActions
         orderId={order.id}

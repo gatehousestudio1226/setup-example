@@ -6,7 +6,7 @@ import { DELETE as signOut, POST as signIn } from '@/app/api/session/route'
 import { SESSION_COOKIE, type User } from '@/lib/auth'
 import { getDatabase } from '@/lib/db'
 import { getOrder } from '@/lib/orders'
-import { addOrder, freshDesk, orderParams, requestAs } from './desk'
+import { addOrder, freshDesk, lookupCodeOf, orderParams, requestAs } from './desk'
 
 let owner: User
 let staff: User
@@ -97,4 +97,19 @@ test('a refund answers 409 the second time', async () => {
   const second = await refund(requestAs(owner, 'POST', '/api/orders/2/refund'), orderParams(2))
   expect(second.status).toBe(409)
   expect((await second.json()).error.code).toBe('WRONG_STATE')
+})
+
+test("the desk's order JSON never carries the customer's lookup code", async () => {
+  const responses = [
+    await move(requestAs(staff, 'PATCH', '/api/orders/1', { status: 'packed' }), orderParams(1)),
+    await pay(requestAs(staff, 'POST', '/api/orders/1/payment'), orderParams(1)),
+    await refund(requestAs(owner, 'POST', '/api/orders/1/refund'), orderParams(1)),
+  ]
+  for (const response of responses) {
+    expect(response.status).toBe(200)
+    const text = await response.text()
+    expect(JSON.parse(text).order.id).toBe(1)
+    expect(text).not.toMatch(/lookup_?code/i)
+    expect(text).not.toContain(lookupCodeOf(1))
+  }
 })

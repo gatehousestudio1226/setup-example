@@ -1,6 +1,7 @@
 import { randomInt } from 'node:crypto'
 import { createUser } from '../lib/auth.ts'
 import { DEFAULT_DATABASE, openDatabase, transaction } from '../lib/db.ts'
+import { getLookupCode } from '../lib/orders.ts'
 
 // customer, town, status, placed, paid, then product / quantity / price in cents
 type SeedOrder = [string, string, string, string, string | null, [string, number, number][]]
@@ -57,9 +58,14 @@ transaction(db, () => {
     }
   }
 })
+// The first seeded order is a sent one; the trigger in lib/db.ts gave it its code.
+const customerLinkOrder = FIRST_NUMBER
+const customerLink = `/track/${customerLinkOrder}/${getLookupCode(db, customerLinkOrder)}`
 db.close()
 
 console.log(`${path} now holds ${ORDERS.length} made-up orders and two people.`)
 console.log('Sign-in codes, shown only this once (run the seed again for new ones):')
 console.log(`  Nadia, owner   ${codes.Nadia}`)
 console.log(`  Theo, staff    ${codes.Theo}`)
+console.log('A customer link to try, no sign-in needed (a sent order):')
+console.log(`  ${customerLink}`)
