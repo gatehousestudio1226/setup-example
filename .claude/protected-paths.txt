@@ -1,0 +1,5 @@
+# Files the Edit and Write tools may not change, one extended regular expression per line.
+# May hold a copy of the real orders
+^data/
+# Written by npm, never by hand
+(^|/)package-lock\.json$
