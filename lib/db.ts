@@ -51,6 +51,21 @@ const MIGRATIONS = [
   `
   ALTER TABLE orders ADD COLUMN refunded_at TEXT;
   `,
+  // The customer's private lookup code: 96 random bits as 24 hex characters. A trigger sets
+  // it because the website inserts orders straight into SQLite and never goes through the
+  // desk's code, so this is the one place every new order passes. LOOKUP_CODE_LENGTH in
+  // lib/orders.ts is 2 hex characters × these 12 bytes; a new length needs a new migration
+  // and that constant changed with it.
+  `
+  ALTER TABLE orders ADD COLUMN lookup_code TEXT;
+  UPDATE orders SET lookup_code = lower(hex(randomblob(12))) WHERE lookup_code IS NULL;
+  CREATE UNIQUE INDEX orders_by_lookup_code ON orders (lookup_code);
+  CREATE TRIGGER orders_get_lookup_code AFTER INSERT ON orders
+  WHEN NEW.lookup_code IS NULL
+  BEGIN
+    UPDATE orders SET lookup_code = lower(hex(randomblob(12))) WHERE id = NEW.id;
+  END;
+  `,
 ]
 
 /** Opens a database file and brings its tables up to date. */

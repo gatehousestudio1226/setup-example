@@ -31,6 +31,12 @@ has paid.
   through the card terminal or the bank.
 - **Refunds:** the owner can note that the whole order total went back to the customer. Like
   a payment, a refund is only noted; the money goes back through the card terminal or the bank.
+- **Customer link:** every order has a private link, `/track/<number>/<code>`, that staff
+  or the owner can copy from the order page and send to the customer. It shows the order
+  number, its status in plain words, the day it was placed, the items, the total and whether
+  it is paid or refunded. It never shows names, the town, the history or any buttons, and a
+  wrong code looks exactly like an order that doesn't exist. Customers can only open the
+  link if the desk is reachable from the internet.
 - Dates and times are in UTC.
 
 | | Staff | Owner |
@@ -38,6 +44,7 @@ has paid.
 | Pack, send, record a payment | yes | yes |
 | Cancel an order | no | yes |
 | Record a refund (the whole order) | no | yes |
+| Copy an order's customer link | yes | yes |
 
 ## Run it
 
