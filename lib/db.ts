@@ -48,6 +48,9 @@ const MIGRATIONS = [
   CREATE INDEX order_lines_by_order ON order_lines (order_id);
   CREATE INDEX order_events_by_order ON order_events (order_id);
   `,
+  `
+  ALTER TABLE orders ADD COLUMN refunded_at TEXT;
+  `,
 ]
 
 /** Opens a database file and brings its tables up to date. */

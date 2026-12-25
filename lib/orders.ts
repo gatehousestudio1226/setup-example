@@ -12,6 +12,7 @@ export type OrderSummary = {
   status: Status
   placedAt: string
   paidAt: string | null
+  refundedAt: string | null
   itemCount: number
   totalCents: number
 }
@@ -40,6 +41,7 @@ const NEXT_STATUSES: Record<Status, readonly Status[]> = {
 
 const SUMMARY_SQL = `
   SELECT orders.id, customer, town, status, placed_at AS placedAt, paid_at AS paidAt,
+    refunded_at AS refundedAt,
     SUM(quantity) AS itemCount, SUM(quantity * unit_price_cents) AS totalCents
   FROM orders JOIN order_lines ON order_lines.order_id = orders.id
 `
@@ -98,6 +100,23 @@ export function recordPayment(db: DatabaseSync, id: number, user: User): Order {
     if (order.status === 'cancelled') throw new OrderError('WRONG_STATE', `Order ${id} is cancelled.`)
     db.prepare('UPDATE orders SET paid_at = ? WHERE id = ?').run(new Date().toISOString(), id)
     addEvent(db, id, user, 'Payment recorded')
+    return getOrder(db, id)
+  })
+}
+
+/**
+ * Notes that the whole order total has gone back to the customer. Only the owner can,
+ * whatever the status, and the status stays as it is. The money moves outside this app.
+ */
+export function recordRefund(db: DatabaseSync, id: number, user: User): Order {
+  return transaction(db, () => {
+    const order = getOrder(db, id)
+    // The owner check comes before the state checks so staff learn nothing about the order's payment state.
+    if (user.role !== 'owner') throw new OrderError('NOT_ALLOWED', 'Only the owner can give money back.')
+    if (!order.paidAt) throw new OrderError('WRONG_STATE', `Order ${id} isn't paid, so there is nothing to refund.`)
+    if (order.refundedAt) throw new OrderError('WRONG_STATE', `Order ${id} is already refunded.`)
+    db.prepare('UPDATE orders SET refunded_at = ? WHERE id = ?').run(new Date().toISOString(), id)
+    addEvent(db, id, user, 'Refund recorded')
     return getOrder(db, id)
   })
 }

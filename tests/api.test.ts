@@ -1,5 +1,6 @@
 import { beforeEach, expect, test } from 'vitest'
 import { POST as pay } from '@/app/api/orders/[id]/payment/route'
+import { POST as refund } from '@/app/api/orders/[id]/refund/route'
 import { PATCH as move } from '@/app/api/orders/[id]/route'
 import { DELETE as signOut, POST as signIn } from '@/app/api/session/route'
 import { SESSION_COOKIE, type User } from '@/lib/auth'
@@ -54,4 +55,46 @@ test('a payment answers with the paid order, and 409 the second time', async () 
 test('an unknown order is 404, an unknown status is 400', async () => {
   expect((await pay(requestAs(staff, 'POST', '/api/orders/99/payment'), orderParams(99))).status).toBe(404)
   expect((await move(requestAs(staff, 'PATCH', '/api/orders/1', { status: 'lost' }), orderParams(1))).status).toBe(400)
+})
+
+const PAID_AT = '2026-12-02T09:00:00Z'
+
+test('the owner gets 200 and the refunded order', async () => {
+  addOrder({ id: 2, paidAt: PAID_AT })
+  const response = await refund(requestAs(owner, 'POST', '/api/orders/2/refund'), orderParams(2))
+  expect(response.status).toBe(200)
+  const { order } = await response.json()
+  expect(order).toMatchObject({ id: 2, refundedAt: expect.any(String), paidAt: PAID_AT })
+  expect(getOrder(getDatabase(), 2).refundedAt).toBe(order.refundedAt)
+})
+
+test('staff get 403 when they try to refund, and nothing is noted', async () => {
+  addOrder({ id: 2, paidAt: PAID_AT })
+  const response = await refund(requestAs(staff, 'POST', '/api/orders/2/refund'), orderParams(2))
+  expect(response.status).toBe(403)
+  expect(await response.json()).toEqual({
+    error: { code: 'NOT_ALLOWED', message: 'Only the owner can give money back.' },
+  })
+  expect(getOrder(getDatabase(), 2).refundedAt).toBeNull()
+})
+
+test('nobody refunds without signing in', async () => {
+  addOrder({ id: 2, paidAt: PAID_AT })
+  const response = await refund(requestAs(null, 'POST', '/api/orders/2/refund'), orderParams(2))
+  expect(response.status).toBe(401)
+  expect(getOrder(getDatabase(), 2).refundedAt).toBeNull()
+})
+
+test('a refund of an unknown order is 404', async () => {
+  const response = await refund(requestAs(owner, 'POST', '/api/orders/99/refund'), orderParams(99))
+  expect(response.status).toBe(404)
+})
+
+test('a refund answers 409 the second time', async () => {
+  addOrder({ id: 2, paidAt: PAID_AT })
+  const first = await refund(requestAs(owner, 'POST', '/api/orders/2/refund'), orderParams(2))
+  expect(first.status).toBe(200)
+  const second = await refund(requestAs(owner, 'POST', '/api/orders/2/refund'), orderParams(2))
+  expect(second.status).toBe(409)
+  expect((await second.json()).error.code).toBe('WRONG_STATE')
 })
