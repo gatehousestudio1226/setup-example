@@ -5,6 +5,13 @@ import type { OrderSummary } from '@/lib/orders'
 import { OrderActions } from './OrderActions'
 import { StatusBadge } from './StatusBadge'
 
+function paymentText(order: OrderSummary) {
+  if (order.refundedAt) return `Refunded ${formatDay(order.refundedAt)}`
+  if (order.paidAt) return `Paid ${formatDay(order.paidAt)}`
+  return <span className="quiet">Not paid</span>
+}
+
+/** Every order in one table, with its buttons on each row. */
 export function OrdersTable({ orders, role }: { orders: OrderSummary[]; role: Role }) {
   return (
     <div className="table-box">
@@ -29,10 +36,17 @@ export function OrdersTable({ orders, role }: { orders: OrderSummary[]; role: Ro
               <td>{formatDay(order.placedAt)}</td>
               <td className="number">{order.itemCount}</td>
               <td className="number">{formatCents(order.totalCents)}</td>
-              <td>{order.paidAt ? `Paid ${formatDay(order.paidAt)}` : <span className="quiet">Not paid</span>}</td>
+              <td>{paymentText(order)}</td>
               <td><StatusBadge status={order.status} /></td>
               <td>
-                <OrderActions orderId={order.id} status={order.status} isPaid={order.paidAt !== null} role={role} />
+                <OrderActions
+                  orderId={order.id}
+                  status={order.status}
+                  isPaid={order.paidAt !== null}
+                  isRefunded={order.refundedAt !== null}
+                  totalCents={order.totalCents}
+                  role={role}
+                />
               </td>
             </tr>
           ))}

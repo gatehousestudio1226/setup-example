@@ -13,6 +13,12 @@ export async function generateMetadata({ params }: PageProps<'/orders/[id]'>): P
   return { title: `Order ${(await params).id}` }
 }
 
+function paymentSentence({ paidAt, refundedAt }: Order): string {
+  if (!paidAt) return 'Not paid yet.'
+  if (refundedAt) return `Paid ${formatDay(paidAt)}, refunded ${formatDay(refundedAt)}.`
+  return `Paid ${formatDay(paidAt)}.`
+}
+
 function findOrder(id: string): Order {
   try {
     return getOrder(getDatabase(), Number(id))
@@ -32,9 +38,16 @@ export default async function OrderPage({ params }: PageProps<'/orders/[id]'>) {
       <h1>Order #{order.id} <StatusBadge status={order.status} /></h1>
       <p>
         {order.customer}, {order.town}. Placed {formatDay(order.placedAt)}.{' '}
-        {order.paidAt ? `Paid ${formatDay(order.paidAt)}.` : 'Not paid yet.'}
+        {paymentSentence(order)}
       </p>
-      <OrderActions orderId={order.id} status={order.status} isPaid={order.paidAt !== null} role={user.role} />
+      <OrderActions
+        orderId={order.id}
+        status={order.status}
+        isPaid={order.paidAt !== null}
+        isRefunded={order.refundedAt !== null}
+        totalCents={order.totalCents}
+        role={user.role}
+      />
 
       <h2>Items</h2>
       <div className="table-box">

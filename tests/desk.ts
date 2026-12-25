@@ -2,7 +2,7 @@ import { NextRequest } from 'next/server'
 import { createUser, SESSION_COOKIE, startSession, type Role, type User } from '@/lib/auth'
 import { getDatabase } from '@/lib/db'
 
-type NewOrder = { id: number; status?: string; paidAt?: string | null }
+type NewOrder = { id: number; status?: string; paidAt?: string | null; refundedAt?: string | null }
 
 /** Empties the test database and adds one owner and one staff member. */
 export function freshDesk(): { owner: User; staff: User } {
@@ -18,10 +18,10 @@ function addUser(name: string, role: Role): User {
 }
 
 /** Adds an order of two mugs and a jug: three items, $60.00. */
-export function addOrder({ id, status = 'new', paidAt = null }: NewOrder) {
+export function addOrder({ id, status = 'new', paidAt = null, refundedAt = null }: NewOrder) {
   const db = getDatabase()
-  db.prepare('INSERT INTO orders (id, customer, town, status, placed_at, paid_at) VALUES (?, ?, ?, ?, ?, ?)')
-    .run(id, 'Test Customer', 'Eastmere', status, '2026-12-01T10:00:00Z', paidAt)
+  db.prepare('INSERT INTO orders (id, customer, town, status, placed_at, paid_at, refunded_at) VALUES (?, ?, ?, ?, ?, ?, ?)')
+    .run(id, 'Test Customer', 'Eastmere', status, '2026-12-01T10:00:00Z', paidAt, refundedAt)
   const addLine = db.prepare('INSERT INTO order_lines (order_id, product, quantity, unit_price_cents) VALUES (?, ?, ?, ?)')
   addLine.run(id, 'Speckled mug', 2, 1800)
   addLine.run(id, 'Small jug', 1, 2400)

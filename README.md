@@ -29,12 +29,15 @@ has paid.
 - **Statuses:** new, then packed, then sent. An order can be cancelled until it is sent.
 - **Payments:** the desk only notes that an order has been paid. The money itself moves
   through the card terminal or the bank.
+- **Refunds:** the owner can note that the whole order total went back to the customer. Like
+  a payment, a refund is only noted; the money goes back through the card terminal or the bank.
 - Dates and times are in UTC.
 
 | | Staff | Owner |
 |---|---|---|
 | Pack, send, record a payment | yes | yes |
 | Cancel an order | no | yes |
+| Record a refund (the whole order) | no | yes |
 
 ## Run it
 

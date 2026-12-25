@@ -1,7 +1,7 @@
 import { beforeEach, expect, test } from 'vitest'
 import type { User } from '@/lib/auth'
 import { getDatabase } from '@/lib/db'
-import { getOrder, listOrders, moveOrder, recordPayment } from '@/lib/orders'
+import { getOrder, listOrders, moveOrder, OrderError, recordPayment, recordRefund } from '@/lib/orders'
 import { addOrder, freshDesk } from './desk'
 
 const db = getDatabase()
@@ -53,4 +53,78 @@ test('a payment is recorded once, and never on a cancelled order', () => {
   expect(() => recordPayment(db, 1, staff)).toThrow('Order 1 is already paid.')
   expect(() => recordPayment(db, 2, staff)).toThrow('Order 2 is cancelled.')
   expect(getOrder(db, 2).paidAt).toBeNull()
+})
+
+const PAID_AT = '2026-12-02T09:00:00Z'
+
+/** The OrderError an action throws, so a test can check its code as well as its sentence. */
+function orderErrorOf(action: () => unknown): OrderError {
+  try {
+    action()
+  } catch (error) {
+    if (error instanceof OrderError) return error
+    throw error
+  }
+  throw new Error('Expected an OrderError, but nothing was thrown.')
+}
+
+test('the owner refunds a paid order, and its status stays as it was', () => {
+  addOrder({ id: 1, status: 'packed', paidAt: PAID_AT })
+  const order = recordRefund(db, 1, owner)
+  expect(order.refundedAt).toEqual(expect.any(String))
+  expect(order.status).toBe('packed')
+  expect(order.paidAt).toBe(PAID_AT)
+  expect(getOrder(db, 1).refundedAt).toBe(order.refundedAt)
+})
+
+test('a paid cancelled order and a paid sent order can both be refunded', () => {
+  addOrder({ id: 1, status: 'cancelled', paidAt: PAID_AT })
+  addOrder({ id: 2, status: 'sent', paidAt: PAID_AT })
+  expect(recordRefund(db, 1, owner)).toMatchObject({ status: 'cancelled', refundedAt: expect.any(String) })
+  expect(recordRefund(db, 2, owner)).toMatchObject({ status: 'sent', refundedAt: expect.any(String) })
+})
+
+test('a refund adds a history line that says the owner did it', () => {
+  addOrder({ id: 1, paidAt: PAID_AT })
+  const order = recordRefund(db, 1, owner)
+  expect(order.events.map((event) => `${event.what} by ${event.userName}`)).toEqual(['Refund recorded by Ida'])
+})
+
+test('an unpaid order cannot be refunded', () => {
+  addOrder({ id: 1 })
+  const error = orderErrorOf(() => recordRefund(db, 1, owner))
+  expect(error.code).toBe('WRONG_STATE')
+  expect(error.message).toBe("Order 1 isn't paid, so there is nothing to refund.")
+  expect(getOrder(db, 1).refundedAt).toBeNull()
+})
+
+test('an order is refunded only once', () => {
+  addOrder({ id: 1, paidAt: PAID_AT })
+  const firstRefundAt = recordRefund(db, 1, owner).refundedAt
+  const error = orderErrorOf(() => recordRefund(db, 1, owner))
+  expect(error.code).toBe('WRONG_STATE')
+  expect(error.message).toBe('Order 1 is already refunded.')
+  const order = getOrder(db, 1)
+  expect(order.refundedAt).toBe(firstRefundAt)
+  expect(order.events.map((event) => event.what)).toEqual(['Refund recorded'])
+})
+
+test('staff cannot refund, and the order and its history stay as they were', () => {
+  addOrder({ id: 1, status: 'sent', paidAt: PAID_AT })
+  const error = orderErrorOf(() => recordRefund(db, 1, staff))
+  expect(error.code).toBe('NOT_ALLOWED')
+  expect(error.message).toBe('Only the owner can give money back.')
+  const order = getOrder(db, 1)
+  expect(order.refundedAt).toBeNull()
+  expect(order.events).toEqual([])
+})
+
+test('staff are refused on an unpaid order too, before any state check', () => {
+  addOrder({ id: 1 })
+  expect(orderErrorOf(() => recordRefund(db, 1, staff)).code).toBe('NOT_ALLOWED')
+})
+
+test('a refund of an unknown order is NOT_FOUND, for the owner and for staff', () => {
+  expect(orderErrorOf(() => recordRefund(db, 99, owner)).code).toBe('NOT_FOUND')
+  expect(orderErrorOf(() => recordRefund(db, 99, staff)).code).toBe('NOT_FOUND')
 })
