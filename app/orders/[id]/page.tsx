@@ -2,10 +2,12 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { Desk } from '@/components/Desk'
+import { LookupCodeButton } from '@/components/LookupCodeButton'
 import { OrderActions } from '@/components/OrderActions'
 import { StatusBadge } from '@/components/StatusBadge'
 import { getDatabase } from '@/lib/db'
 import { formatCents, formatDay, formatDayAndTime } from '@/lib/format'
+import { hasLookupCode } from '@/lib/lookup'
 import { getOrder, OrderError, type Order } from '@/lib/orders'
 import { requireUser } from '@/lib/session'
 
@@ -75,6 +77,13 @@ export default async function OrderPage({ params }: PageProps<'/orders/[id]'>) {
           </tfoot>
         </table>
       </div>
+
+      <h2>Customer lookup</h2>
+      <p className="quiet">
+        With the order number and a lookup code, the customer can see this order at <Link href="/track">/track</Link>,
+        without the history or any names.
+      </p>
+      <LookupCodeButton orderId={order.id} hasLookupCode={hasLookupCode(getDatabase(), order.id)} />
 
       <h2>History</h2>
       {order.events.length === 0 && <p className="quiet">Nothing has happened to this order yet.</p>}

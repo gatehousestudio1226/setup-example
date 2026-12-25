@@ -41,7 +41,7 @@ const db = openDatabase(path)
 const codes = { Nadia: newCode(), Theo: newCode() }
 
 transaction(db, () => {
-  for (const table of ['order_events', 'order_lines', 'orders', 'sessions', 'users']) db.exec(`DELETE FROM ${table}`)
+  for (const table of ['lookup_failures', 'order_events', 'order_lines', 'orders', 'sessions', 'users']) db.exec(`DELETE FROM ${table}`)
   createUser(db, 'Nadia', 'owner', codes.Nadia)
   createUser(db, 'Theo', 'staff', codes.Theo)
   const addOrder = db.prepare('INSERT INTO orders (id, customer, town, status, placed_at, paid_at) VALUES (?, ?, ?, ?, ?, ?)')

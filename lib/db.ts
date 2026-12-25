@@ -51,6 +51,15 @@ const MIGRATIONS = [
   `
   ALTER TABLE orders ADD COLUMN refunded_at TEXT;
   `,
+  `
+  ALTER TABLE orders ADD COLUMN lookup_code_hash TEXT;
+  CREATE TABLE lookup_failures (
+    order_id INTEGER PRIMARY KEY,
+    failures INTEGER NOT NULL CHECK (failures > 0),
+    window_started_at TEXT NOT NULL
+  );
+  CREATE INDEX lookup_failures_by_window ON lookup_failures (window_started_at);
+  `,
 ]
 
 /** Opens a database file and brings its tables up to date. */

@@ -59,3 +59,30 @@ td .actions { flex-wrap: nowrap; }
 .sign-in form { display: grid; gap: 8px; }
 .sign-in input { padding: 10px 12px; border: 1px solid #aab5b0; border-radius: 6px; font: inherit; }
 .sign-in button { margin-top: 8px; padding: 10px; background: var(--green); color: var(--card); }
+
+.sign-in-aside { margin-top: 24px; font-size: 14px; }
+
+.lookup-code { display: grid; gap: 12px; }
+.shown-code { max-width: 480px; padding: 12px 14px; background: var(--card); border: 1px solid var(--green); border-radius: 10px; }
+.shown-code p { margin: 0; }
+.shown-code .shown-code-row { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-bottom: 8px; }
+.shown-code code { font: 700 20px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; letter-spacing: 0.06em; user-select: all; overflow-wrap: anywhere; }
+
+.track { max-width: 520px; margin-top: 6vh; }
+.lookup-form { display: grid; gap: 8px; max-width: 360px; }
+.lookup-form input { padding: 10px 12px; border: 1px solid #aab5b0; border-radius: 6px; font: inherit; }
+.lookup-form #code { text-transform: uppercase; letter-spacing: 0.04em; }
+.lookup-form #code::placeholder { text-transform: none; }
+.lookup-form button { margin-top: 8px; padding: 10px; background: var(--green); color: var(--card); }
+.lookup-form button:hover { background: #17573f; }
+
+.public-order { margin-top: 32px; padding: 16px 18px; background: var(--card); border: 1px solid var(--line); border-radius: 10px; }
+.public-order h2 { margin: 0 0 12px; }
+.public-facts { display: grid; grid-template-columns: max-content 1fr; gap: 4px 16px; margin: 0 0 16px; }
+.public-facts dt { color: var(--quiet); }
+.public-facts dd { margin: 0; }
+.public-lines { margin: 0; padding: 0; list-style: none; }
+.public-lines li, .public-total { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; padding: 10px 0; border-top: 1px solid var(--line); }
+.public-lines li .quiet { display: block; font-size: 14px; }
+.public-lines li > span:first-child { min-width: 0; overflow-wrap: anywhere; }
+.public-total { margin: 0; font-weight: 700; }
